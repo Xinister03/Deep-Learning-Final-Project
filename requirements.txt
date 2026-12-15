@@ -1,0 +1,7 @@
+streamlit>=1.50
+tensorflow>=2.19,<3
+altair>=5
+matplotlib>=3.9
+numpy
+pandas
+pillow
