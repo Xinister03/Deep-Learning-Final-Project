@@ -261,9 +261,44 @@ def guide_page():
                  "dan hilang saat halaman dimuat ulang.")
 
 
+def about_page():
+    st.title("Tentang model")
+    results = APP_DIR / "hasil_project"
+    st.write("Tiga arsitektur dilatih di Google Colab pada 12 kelas sampah. "
+             "Aplikasi ini memakai model dengan F1 macro tertinggi di data uji.")
+    table_path = results / "perbandingan_model.csv"
+    if table_path.exists():
+        table = pd.read_csv(table_path)
+        best = table.loc[table["F1 (macro)"].idxmax()]
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Model terbaik", best["Model"])
+        c2.metric("Akurasi uji", f"{best['Accuracy']:.1%}")
+        c3.metric("F1 macro", f"{best['F1 (macro)']:.3f}")
+        cols = {"Model": "Model", "Accuracy": "Akurasi", "F1 (macro)": "F1 macro",
+                "Parameter (juta)": "Parameter (juta)", "Ukuran file (MB)": "Ukuran (MB)",
+                "Inferensi (ms/gambar)": "Inferensi (ms)"}
+        st.subheader("Perbandingan model")
+        st.dataframe(table[list(cols)].rename(columns=cols).round(3), hide_index=True, width="stretch")
+    else:
+        st.info("File hasil_project/perbandingan_model.csv tidak ditemukan.")
+    split_path = results / "split_per_kelas.csv"
+    if split_path.exists():
+        st.subheader("Jumlah data per kelas")
+        st.dataframe(pd.read_csv(split_path), hide_index=True, width="stretch")
+        st.caption("Data tidak seimbang, jadi F1 macro dipakai sebagai acuan utama.")
+    figures = [("kurva_training.png", "Kurva training"),
+               ("cm_EfficientNetB0.png", "Confusion matrix EfficientNetB0"),
+               ("gradcam.png", "Contoh Grad-CAM")]
+    for name, caption in figures:
+        if (results / name).exists():
+            with st.expander(caption):
+                st.image(str(results / name), width="stretch")
+
+
 st.set_page_config(page_title="Pilah Sampah", page_icon="♻️")
 HOME = st.Page(home_page, title="Beranda", default=True)
 SCAN = st.Page(scan_page, title="Periksa sampah", url_path="periksa")
 GUIDE_PAGE = st.Page(guide_page, title="Cara penggunaan", url_path="cara")
 HISTORY = st.Page(history_page, title="Riwayat", url_path="riwayat")
-st.navigation([HOME, SCAN, HISTORY, GUIDE_PAGE], position="top").run()
+ABOUT = st.Page(about_page, title="Tentang model", url_path="tentang")
+st.navigation([HOME, SCAN, HISTORY, GUIDE_PAGE, ABOUT], position="top").run()
